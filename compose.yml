@@ -1,0 +1,30 @@
+# Runner + Postgres. Secrets come from .env (copy .env.example); nothing is baked in.
+#   cp .env.example .env && $EDITOR .env && docker compose up --build
+services:
+  runner:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://oracle:oracle@postgres:5432/oracle
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: oracle
+      POSTGRES_PASSWORD: oracle   # local dev-compose default; the port is not published
+      POSTGRES_DB: oracle
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oracle"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  pgdata:
